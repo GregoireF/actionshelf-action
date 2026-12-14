@@ -19,7 +19,9 @@ inputs:
       policy (`policy-file`) would block.
     default: doctor
   version:
-    description: actionshelf version from PyPI (exact X.Y.Z).
+    description: >-
+      actionshelf version (exact X.Y.Z). Its wheel comes from the GitHub release and runs
+      only after `gh attestation verify` proves actionshelf's release workflow built it.
     default: 0.1.0 # pin: actionshelf
   working-directory:
     description: Repository root.
@@ -48,12 +50,24 @@ runs:
         WORKDIR: ${{ inputs.working-directory }}
         LEVEL: ${{ inputs.level }}
         POLICY: ${{ inputs.policy-file }}
+        GH_TOKEN: ${{ github.token }} # download the release and read its attestation
       run: |
         set -euo pipefail
-        # Inputs reach uvx through the environment, and only in the shapes expected.
+        # Inputs reach gh and uvx through the environment, and only in the shapes expected.
         [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be X.Y.Z, got '$VERSION'"; exit 2; }
         [[ "$LEVEL" =~ ^[123]$ ]] || { echo "::error::level must be 1, 2 or 3, got '$LEVEL'"; exit 2; }
-        run() { uvx "actionshelf==${VERSION}" -C "$WORKDIR" "$@"; }
+        case "$COMMAND" in
+          doctor|sync-check|baseline|policy-check) ;;
+          *) echo "::error::unknown command '$COMMAND' (doctor, sync-check, baseline or policy-check)"; exit 2 ;;
+        esac
+        # The wheel of the GitHub release, run only once its build provenance checks out:
+        # signed by actionshelf's release workflow (SLSA Build Level 2).
+        wheel="actionshelf-${VERSION}-py3-none-any.whl"
+        dir="${RUNNER_TEMP:-$(mktemp -d)}/actionshelf-${VERSION}"
+        gh release download "v${VERSION}" --repo GregoireF/actionshelf --pattern "$wheel" --dir "$dir" --clobber
+        gh attestation verify "$dir/$wheel" --repo GregoireF/actionshelf \
+          --signer-workflow GregoireF/actionshelf/.github/workflows/release.yml
+        run() { uvx --from "$dir/$wheel" actionshelf -C "$WORKDIR" "$@"; }
         case "$COMMAND" in
           doctor) run doctor --format github ;;
           sync-check) run sync --check ;;

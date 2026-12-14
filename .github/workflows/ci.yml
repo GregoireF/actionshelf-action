@@ -53,7 +53,7 @@ jobs:
       - run: uvx check-jsonschema@0.40.0 --schemafile https://json.schemastore.org/github-workflow.json .github/workflows/*.yml
 
   # The action itself, on the three systems the README promises, against this repository.
-  # It installs the pinned actionshelf from PyPI, so it needs that release to exist.
+  # It downloads the pinned actionshelf release and verifies its provenance on each OS.
   run:
     name: action (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
