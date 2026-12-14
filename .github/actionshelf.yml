@@ -7,8 +7,7 @@ version: 1
 catalog: GregoireF/actionshelf-catalog@v0.1.0
 workflows:
   - zizmor
-  # ci.yml runs the action itself with `uses: ./`, which the lock cannot cover.
-  - actions-lock: {ignore-local-actions: true}
+  - actions-lock
   - secrets
   - dependency-review
   - codeql
