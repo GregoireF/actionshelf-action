@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Runs actionshelf in CI. It only checks; it never writes a file. Composite, not Docker:
+# measured faster cold and warm, and it runs on Linux, Windows and macOS runners
+# (actionshelf docs/adr/0008).
+name: actionshelf
+description: Check workflows against sourced security rules and the OpenSSF OSPS Baseline, and keep them in sync with an actionshelf catalog.
+author: Grégoire Favreau
+branding:
+  icon: layers
+  color: blue
+
+inputs:
+  command:
+    description: >-
+      `doctor`: findings as pull request annotations. `sync-check`: fail when a generated
+      file drifted from .github/actionshelf.yml. `baseline`: fail on an OSPS Baseline
+      control. `policy-check`: fail when a workflow needs an event the saved Actions
+      policy (`policy-file`) would block.
+    default: doctor
+  version:
+    description: actionshelf version from PyPI (exact X.Y.Z).
+    default: 0.1.0 # pin: actionshelf
+  working-directory:
+    description: Repository root.
+    default: .
+  level:
+    description: With `baseline`, the highest OSPS Baseline level to check (1, 2 or 3).
+    default: "1"
+  policy-file:
+    description: With `policy-check`, the saved policy JSON (`actionshelf policy` output).
+    default: .github/actions-policy.json
+
+runs:
+  using: composite
+  steps:
+    # Full SHA, not a tag: a workflow lockfile cannot lock a composite action's own
+    # action.yml (zizmor docs, "Workflow lockfiles"). Dependabot moves the SHA and the
+    # comment together.
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false
+    - name: actionshelf
+      shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        VERSION: ${{ inputs.version }}
+        WORKDIR: ${{ inputs.working-directory }}
+        LEVEL: ${{ inputs.level }}
+        POLICY: ${{ inputs.policy-file }}
+      run: |
+        set -euo pipefail
+        # Inputs reach uvx through the environment, and only in the shapes expected.
+        [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be X.Y.Z, got '$VERSION'"; exit 2; }
+        [[ "$LEVEL" =~ ^[123]$ ]] || { echo "::error::level must be 1, 2 or 3, got '$LEVEL'"; exit 2; }
+        run() { uvx "actionshelf==${VERSION}" -C "$WORKDIR" "$@"; }
+        case "$COMMAND" in
+          doctor) run doctor --format github ;;
+          sync-check) run sync --check ;;
+          baseline) run baseline --level "$LEVEL" ;;
+          policy-check) run policy --check "$POLICY" ;;
+          *) echo "::error::unknown command '$COMMAND' (doctor, sync-check, baseline or policy-check)"; exit 2 ;;
+        esac
