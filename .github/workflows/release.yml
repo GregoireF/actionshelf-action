@@ -43,6 +43,12 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::only exact versions are released (vX.Y.Z), got '$TAG'"; exit 1; }
           gh release create "$TAG" --verify-tag --title "$TAG" \
             --notes "Changes: https://github.com/${GH_REPO}/blob/${TAG}/CHANGELOG.md"
-          # GitHub signs an attestation for an immutable release. Without one (immutable
-          # releases turned off), the release fails here instead of shipping unsigned.
-          gh release verify "$TAG"
+          # GitHub signs an attestation for an immutable release, a few seconds after it is
+          # created. Without one (immutable releases turned off), the release fails here
+          # instead of shipping unsigned.
+          for _ in 1 2 3 4 5 6; do
+            gh release verify "$TAG" && exit 0
+            sleep 10
+          done
+          echo "::error::no attestation for $TAG after a minute: are immutable releases on?"
+          exit 1
