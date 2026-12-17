@@ -4,7 +4,15 @@
 [![Release](https://img.shields.io/github/v/release/GregoireF/actionshelf-action?sort=semver)](https://github.com/GregoireF/actionshelf-action/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-This action runs [actionshelf](https://github.com/GregoireF/actionshelf) in CI. It checks your workflows against security rules that each cite a source, checks the repository against the OpenSSF OSPS Baseline, and fails when generated workflows no longer match your manifest or when a workflow needs an event your Actions policy blocks. It never writes a file.
+This action runs [actionshelf](https://github.com/GregoireF/actionshelf) in CI, on every pull request. It never writes a file.
+
+## Why
+
+A workflow that drifts from its manifest, or loses a permission or a pin, is easier to fix before it merges. The action checks your workflows against security rules that each cite a source, checks the repository against the OpenSSF OSPS Baseline, and fails when generated workflows no longer match your manifest or when a workflow needs an event your Actions policy blocks.
+
+## Quick start
+
+Add this workflow as `.github/workflows/actionshelf.yml`:
 
 ```yaml
 name: actionshelf
@@ -71,6 +79,14 @@ The action's own releases are immutable tags that GitHub signs: `gh release veri
 
 A composite action was measured faster than a Docker action both cold and warm, and it runs on Linux, Windows and macOS runners, where a Docker action runs only on Linux ([ADR 0008](https://gregoiref.github.io/actionshelf/adr/0008-composite-action-not-docker/)). The full documentation is at <https://gregoiref.github.io/actionshelf/>.
 
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md#reporting-a-vulnerability) describes. [Using a release safely](SECURITY.md#using-a-release-safely) covers pinning the action by exact tag and SHA.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) lists what a pull request needs, and how commits and releases are made.
+
 ## License
 
-The code is under Apache-2.0 and the documentation under CC-BY-4.0; `REUSE.toml` gives the license of every file. Security reports go through [SECURITY.md](SECURITY.md).
+The code is under Apache-2.0 and the documentation under CC-BY-4.0; `REUSE.toml` gives the license of every file.
