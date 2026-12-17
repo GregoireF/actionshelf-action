@@ -22,7 +22,7 @@ inputs:
     description: >-
       actionshelf version (exact X.Y.Z). Its wheel comes from the GitHub release and runs
       only after `gh attestation verify` proves actionshelf's release workflow built it.
-    default: 0.1.0 # pin: actionshelf
+    default: 0.1.1 # pin: actionshelf
   working-directory:
     description: Repository root.
     default: .
