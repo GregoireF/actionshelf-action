@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Covers the workflows and the composite action itself (action.yml at the root uses
+# astral-sh/setup-uv). Written by hand until the catalog is published.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: "05:41"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "👷 ci"
+      include: scope
